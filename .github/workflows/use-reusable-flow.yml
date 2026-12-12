@@ -1,4 +1,4 @@
-name: Using Reusable Workflow
+name: Website Deployment
 on:
   push:
     branches:
@@ -43,16 +43,26 @@ jobs:
           path: test.json
   build:
     needs: test
-    uses: ./.github/workflows/reusable.yml
-  deploy:
-    needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Get build artifacts
-        uses: actions/download-artifact@v4
+      - name: Get code
+        uses: actions/checkout@v4
+      - name: Cache dependencies
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: deps-node-modules-${{ hashFiles('**/package-lock.json') }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Build website
+        id: build-website
+        run: npm run build
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v5
         with:
           name: dist-files
-      - name: Output contents
-        run: ls
-      - name: Deploy
-        run: echo "Deploying..."
+          path: dist
+  deploy:
+    needs: build
+    uses: ./.github/workflows/reusable.yml
